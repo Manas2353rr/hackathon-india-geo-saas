@@ -1,0 +1,21 @@
+{
+  "name": "india-geo-saas",
+  "version": "1.0.0",
+  "agents": [
+    {
+      "name": "IndiaGeoOrchestrator",
+      "framework": "Strands",
+      "protocol": "HTTP",
+      "build": "CodeZip",
+      "modelProvider": "Bedrock",
+      "entrypoint": "app/orchestrator/main.py",
+      "runtime": "python3.12",
+      "timeout": 60,
+      "memory": "none",
+      "environment": {
+        "NEON_DATABASE_URL": "${NEON_DATABASE_URL}",
+        "AWS_REGION": "us-east-1"
+      }
+    }
+  ]
+}
