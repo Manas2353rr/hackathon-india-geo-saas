@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "postgres-neondb": {
+      "command": "python",
+      "args": ["-m", "src.mcp.postgres_server"],
+      "description": "PostgreSQL MCP Server connected to NeonDB (us-east-2) with 619K+ Indian village records",
+      "env": {
+        "NEON_DATABASE_URL": "postgresql://neondb_owner:npg_B8IGUVhfFdy6@ep-holy-wave-ae7u7lql-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+        "DATABASE_POOL_MIN_SIZE": "5",
+        "DATABASE_POOL_MAX_SIZE": "20",
+        "DATABASE_TIMEOUT": "10"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "queryVillages",
+        "fuzzySearchVillage",
+        "getVillageByPincode",
+        "getDistrictMetrics",
+        "aggregateByState"
+      ]
+    }
+  }
+}

@@ -1,0 +1,120 @@
+# Amazon Bedrock AgentCore Deployment Configuration
+# India Geo SaaS Platform - Multi-Agent System
+# Region: us-east-1
+# Deploy via: agentcore deploy
+
+name: india-geo-saas-platform
+version: "0.1.0"
+description: "Open Banking API Intelligence Platform for India's rural address resolution and financial inclusion scoring"
+
+runtime:
+  language: python
+  version: "3.11"
+  entry_point: "src.main:app"
+  handler: "main.handler"
+
+# Agent Definitions
+agents:
+  orchestrator:
+    name: "india-geo-orchestrator"
+    description: "Routes natural language banking queries to specialized sub-agents"
+    model:
+      provider: bedrock
+      model_id: "anthropic.claude-opus-4-7"
+      region: us-east-1
+    timeout: 30
+    memory:
+      enabled: true
+      session_ttl_minutes: 30
+      max_sessions: 10000
+    tools:
+      - kyc_address_agent
+      - financial_inclusion_agent
+      - postgres_mcp
+
+  kyc_address_agent:
+    name: "india-geo-kyc-agent"
+    description: "Validates Indian addresses for RBI-compliant KYC with fuzzy matching"
+    model:
+      provider: bedrock
+      model_id: "anthropic.claude-sonnet-4-6"
+      region: us-east-1
+    timeout: 30
+    tools:
+      - postgres_mcp
+
+  financial_inclusion_agent:
+    name: "india-geo-financial-agent"
+    description: "Scores districts for PMJDY coverage and identifies unbanked zones"
+    model:
+      provider: bedrock
+      model_id: "anthropic.claude-sonnet-4-6"
+      region: us-east-1
+    timeout: 30
+    tools:
+      - postgres_mcp
+
+# MCP Server Connections
+mcp_servers:
+  postgres_mcp:
+    name: "postgres-neondb"
+    description: "Read-only access to India village database (619K+ records)"
+    command: "python"
+    args: ["-m", "src.mcp.postgres_server"]
+    env:
+      NEON_DATABASE_URL: "${NEON_DATABASE_URL}"
+    tools:
+      - queryVillages
+      - fuzzySearchVillage
+      - getVillageByPincode
+      - getDistrictMetrics
+      - aggregateByState
+
+# Environment Configuration
+environment:
+  variables:
+    NEON_DATABASE_URL: "${NEON_DATABASE_URL}"
+    AWS_REGION: "us-east-1"
+    BEDROCK_ORCHESTRATOR_MODEL: "anthropic.claude-opus-4-7"
+    BEDROCK_KYC_MODEL: "anthropic.claude-sonnet-4-6"
+    BEDROCK_FINANCIAL_MODEL: "anthropic.claude-sonnet-4-6"
+    LANGFUSE_PUBLIC_KEY: "${LANGFUSE_PUBLIC_KEY}"
+    LANGFUSE_SECRET_KEY: "${LANGFUSE_SECRET_KEY}"
+    LANGFUSE_HOST: "https://cloud.langfuse.com"
+    LOG_LEVEL: "INFO"
+    APP_ENVIRONMENT: "production"
+
+# Resource Limits
+resources:
+  memory: 1024  # MB
+  timeout: 60   # seconds (overall request timeout)
+  concurrency: 50
+
+# Networking
+networking:
+  vpc:
+    enabled: false  # NeonDB is accessible over public internet with SSL
+  endpoints:
+    - port: 8000
+      protocol: http
+      path: "/api/v1/*"
+
+# Health Check
+health_check:
+  path: "/health"
+  interval: 30
+  timeout: 10
+  healthy_threshold: 2
+  unhealthy_threshold: 3
+
+# Deployment Settings
+deployment:
+  region: us-east-1
+  stage: production
+  auto_scaling:
+    min_instances: 1
+    max_instances: 10
+    target_cpu_utilization: 70
+  rollback:
+    enabled: true
+    alarm_threshold: 5  # errors per minute

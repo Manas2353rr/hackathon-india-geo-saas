@@ -1,0 +1,79 @@
+# India Geo SaaS Platform - Docker Compose
+# Local development and testing environment
+# Usage: docker-compose -f docker/docker-compose.yml up
+
+version: '3.8'
+
+services:
+  # FastAPI Backend with Bedrock Agents
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: india-geo-api
+    ports:
+      - "8000:8000"
+    environment:
+      # Database (NeonDB us-east-2)
+      - NEON_DATABASE_URL=${NEON_DATABASE_URL}
+      - DATABASE_POOL_MIN_SIZE=5
+      - DATABASE_POOL_MAX_SIZE=20
+      - DATABASE_TIMEOUT=10
+      # AWS Bedrock
+      - AWS_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - BEDROCK_ORCHESTRATOR_MODEL=anthropic.claude-opus-4-7
+      - BEDROCK_KYC_MODEL=anthropic.claude-sonnet-4-6
+      - BEDROCK_FINANCIAL_MODEL=anthropic.claude-sonnet-4-6
+      - BEDROCK_AGENT_TIMEOUT=30
+      # Observability
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=https://cloud.langfuse.com
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      # MCP
+      - POSTGRES_MCP_ENABLED=true
+      # App
+      - APP_ENVIRONMENT=development
+      - TLS_ENABLED=false
+      - API_RELOAD=true
+    env_file:
+      - ../.env
+    volumes:
+      - ../src:/app/src
+      - ../config:/app/config
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - india-geo-network
+
+  # Redis Cache (optional - for production caching)
+  redis:
+    image: redis:7-alpine
+    container_name: india-geo-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - india-geo-network
+
+volumes:
+  redis-data:
+
+networks:
+  india-geo-network:
+    driver: bridge
