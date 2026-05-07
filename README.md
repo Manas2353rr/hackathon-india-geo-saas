@@ -110,12 +110,6 @@ pytest tests/integration/
 pytest tests/property/
 ```
 
-## API Documentation
-
-Once the server is running, access:
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
-
 ## Key Features
 
 - **KYC Address Validation**: Fuzzy matching for Indian village names with confidence scoring
@@ -150,10 +144,8 @@ pip install package-name
 echo "package-name>=version" >> requirements.txt
 ```
 
-## License
-
-[Your License Here]
 
 ## Contact
 
-[Your Contact Information]
+Email - manasjagyasi2792@gmail.com
+Email - himanshutembhare28@gmail.com
